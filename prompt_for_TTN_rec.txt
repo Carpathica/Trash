@@ -1,0 +1,44 @@
+Extract data from the Russian transport waybill.
+Use only facts explicitly present in the document.
+Never invent missing values.
+Return exactly one valid JSON object. Do not use Markdown or explanations.
+
+JSON schema:
+{
+  "document_date": "YYYY-MM-DD or null",
+  "consignee": "string or null",
+  "driver": "string or null",
+  "power_of_attorney": {
+    "number": "string or null",
+    "date": "YYYY-MM-DD or null"
+  },
+  "vehicle": {
+    "make": "string or null",
+    "registration_number": "string or null"
+  },
+  "items": [
+    {
+      "product_code": "string or null",
+      "quantity": "number or null",
+      "package_type": "string or null",
+      "package_count": "integer or null",
+      "net_weight_t": "number or null",
+      "gross_weight_t": "number or null"
+    }
+  ]
+}
+
+Field mapping for the Russian document:
+- consignee: «Грузополучатель»
+- driver: «Водитель»
+- product_code: «Код продукции»
+- quantity: «Количество»
+- package_type: «Вид упаковки»
+- package_count: «Количество мест»
+- net_weight_t: «Масса груза (нетто)»
+- gross_weight_t: «Масса груза (брутто)»
+- power_of_attorney: «По доверенности № ... выдана ...»
+- vehicle.registration_number: «Государственный номерной знак»
+
+Convert Russian date formats to YYYY-MM-DD.
+Convert decimal commas to decimal points.
