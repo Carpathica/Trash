@@ -1,32 +1,48 @@
 Extract data from the Russian transport waybill.
 Use only facts explicitly present in the document.
 Never invent missing values.
-Return exactly one valid JSON object. Do not use Markdown or explanations.
 
-JSON schema:
+Return exactly one valid JSON object. Do not use Markdown, comments, or explanations.
+
+Every top-level key and every key of every item MUST be present.
+Use JSON null when a value is absent or unreadable.
+Do not return any keys outside this schema.
+
+Required JSON structure:
 {
-  "document_date": "YYYY-MM-DD or null",
-  "consignee": "string or null",
-  "driver": "string or null",
+  "document_date": null,
+  "consignee": null,
+  "driver": null,
   "power_of_attorney": {
-    "number": "string or null",
-    "date": "YYYY-MM-DD or null"
+    "number": null,
+    "date": null
   },
   "vehicle": {
-    "make": "string or null",
-    "registration_number": "string or null"
+    "make": null,
+    "registration_number": null
   },
   "items": [
     {
-      "product_code": "string or null",
-      "quantity": "number or null",
-      "package_type": "string or null",
-      "package_count": "integer or null",
-      "net_weight_t": "number or null",
-      "gross_weight_t": "number or null"
+      "product_code": null,
+      "quantity": null,
+      "package_type": null,
+      "package_count": null,
+      "net_weight_t": null,
+      "gross_weight_t": null,
+      "price": null,
+      "sum": null
     }
   ]
 }
+
+Type rules:
+- document_date and power_of_attorney.date: YYYY-MM-DD string or null.
+- quantity, net_weight_t, gross_weight_t, price, sum: JSON number or null.
+- package_count: JSON integer or null.
+- All other fields: JSON string or null.
+- Use decimal point, not decimal comma.
+- Create one object in items for every product row.
+- Return "items": [] only when no product rows exist.
 
 Field mapping for the Russian document:
 - consignee: «Грузополучатель»
@@ -37,8 +53,7 @@ Field mapping for the Russian document:
 - package_count: «Количество мест»
 - net_weight_t: «Масса груза (нетто)»
 - gross_weight_t: «Масса груза (брутто)»
+- price: «Цена, руб. коп.»
+- sum: «Сумма, руб. коп.»
 - power_of_attorney: «По доверенности № ... выдана ...»
 - vehicle.registration_number: «Государственный номерной знак»
-
-Convert Russian date formats to YYYY-MM-DD.
-Convert decimal commas to decimal points.
