@@ -1,0 +1,2 @@
+ssh user@server "cd /path/to/release-demo && tar -czf - --exclude='.git' --exclude='offline-requirements' --exclude='*.whl' --exclude='*.tar' --exclude='*.7z' --exclude='node_modules' --exclude='__pycache__' ." |
+  tar -xzf - -C "C:\Users\ander\Desktop\Projects\Work\release-demo-server"
