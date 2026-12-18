@@ -1,2 +1,8 @@
-ssh user@server "cd /path/to/release-demo && tar -czf - --exclude='.git' --exclude='offline-requirements' --exclude='*.whl' --exclude='*.tar' --exclude='*.7z' --exclude='node_modules' --exclude='__pycache__' ." |
-  tar -xzf - -C "C:\Users\ander\Desktop\Projects\Work\release-demo-server"
+ssh web_ocr@SERVER "cd /home/web_ocr/.pki && tar -czf /tmp/release-demo-code.tar.gz --exclude='node_modules' --exclude='dist' --exclude='build' --exclude='.next' --exclude='__pycache__' --exclude='*.pyc' --exclude='.venv' --exclude='venv' --exclude='*.log' frontend roi-api scripts_with_yolo web-api docker-compose.yaml"
+
+scp web_ocr@SERVER:/tmp/release-demo-code.tar.gz "C:\Users\ander\Desktop\Projects\Work\release-demo-code.tar.gz"
+
+New-Item -ItemType Directory -Force "C:\Users\ander\Desktop\Projects\Work\release-demo-code"
+tar -xzf "C:\Users\ander\Desktop\Projects\Work\release-demo-code.tar.gz" -C "C:\Users\ander\Desktop\Projects\Work\release-demo-code"
+
+ssh web_ocr@SERVER "rm /tmp/release-demo-code.tar.gz"
