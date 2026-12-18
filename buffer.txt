@@ -1,4 +1,4 @@
-ssh web_ocr@SERVER "cd /home/web_ocr/.pki && tar -czf /tmp/release-demo-code.tar.gz --exclude='node_modules' --exclude='dist' --exclude='build' --exclude='.next' --exclude='__pycache__' --exclude='*.pyc' --exclude='.venv' --exclude='venv' --exclude='*.log' frontend roi-api scripts_with_yolo web-api docker-compose.yaml"
+ssh web_ocr@SERVER "cd /home/web_ocr/.pki && rm -f /tmp/release-demo-code.tar.gz && tar -czf /tmp/release-demo-code.tar.gz --exclude='frontend/core' --exclude='node_modules' --exclude='dist' --exclude='build' --exclude='.next' --exclude='__pycache__' --exclude='*.pyc' --exclude='.venv' --exclude='venv' --exclude='*.log' frontend roi-api scripts_with_yolo web-api docker-compose.yaml"
 
 scp web_ocr@SERVER:/tmp/release-demo-code.tar.gz "C:\Users\ander\Desktop\Projects\Work\release-demo-code.tar.gz"
 
