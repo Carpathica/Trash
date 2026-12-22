@@ -1,0 +1,193 @@
+services:
+  roi-api:
+    container_name: containers-roi-api
+    restart: unless-stopped
+    build:
+      context: ./roi-api
+      dockerfile: devops/Dockerfile
+    environment:
+      CONFIG_PATH: 'config/config_example.yaml'
+      ROI_PATH_TO_MODEL: /app/models/roi_detector_3.pt
+    ports:
+      - 8898:8884
+    volumes:
+      - roi_api_models:/app/models
+      - roi_api_logs:/app/logs
+    networks:
+      - containers-network
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8884", "--workers", "1"]
+
+  web-api:
+    container_name: containers-web-api
+    restart: unless-stopped
+    build:
+      context: ./web-api
+      dockerfile: devops/Dockerfile
+    environment:
+      CONFIG_PATH: 'config/config_example.yaml'
+      SQLALCHEMY_DATABASE_URL: postgresql+psycopg2://postgres:postgres@db:5432/containersdb
+      LOG_LEVEL: WARNING
+      ROI_BASE_URL: http://0.0.0.0:8884
+      MODEL_NAME: Qwen2-VL-7B-Instruct-AWQ
+      NO_PROXY: vllm,containers-vllm,localhost,127.0.0.1
+      no_proxy: vllm,containers-vllm,localhost,127.0.0.1
+      LLM_BASE_URL: http://vllm:8000/v1/chat/completions
+      MINIO_ENDPOINT: minio:9000
+      MINIO_DOCUMENT_BUCKET: digital-archive
+      MINIO_DOCUMENT_PREFIX: documents/pdf-recognition
+      YOLO_RECOGNISER_PATH: /app/scripts_with_yolo
+      YOLO_MODEL_DIR: /app/yolo-models
+      YOLO_SCRIPTS_DIR: /app/scripts_with_yolo
+      YOLO_MODELS_DIR: /app/yolo-models
+
+    ports:
+      - 8899:8885
+    volumes:
+      - web_api_logs:/app/logs
+      - ./scripts_with_yolo:/app/scripts_with_yolo:ro
+      - ./mounted-data/yolo-models:/app/yolo-models:ro
+    networks:
+      - containers-network
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8885", "--workers", "4"]
+
+  db:
+    image: postgres:15
+    container_name: containers-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: containersdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5437:5432"
+    volumes:
+      - web_api_db_data:/var/lib/postgresql/data
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
+    networks:
+      - containers-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    stop_grace_period: 60m
+
+  minio:
+    image: minio/minio:latest
+    container_name: containers-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - containers-network
+
+  ui:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: containers-ui-admin
+    restart: unless-stopped
+    environment:
+      - API_BASE_URL= http://172.27.148.241:8899 # Заменить на внешний адрес web-api
+    ports:
+      - 8088:80
+    networks:
+      - containers-network
+
+  vllm:
+    image: vllm/vllm-openai:latest
+    container_name: containers-vllm
+    pull_policy: never
+    restart: unless-stopped
+    runtime: nvidia
+    ipc: host
+#    deploy:
+#      resources:
+#        reservations:
+#          devices:
+#            - driver: nvidia
+#              count: 2
+#              capabilities:
+#                - gpu
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+    ports:
+      - "8000:8000"
+    volumes:
+      - vllm_models:/models
+    command:
+      [
+        "--model", "/models/Qwen2-VL-7B-Instruct-AWQ",
+        "--served-model-name", "Qwen2-VL-7B-Instruct-AWQ",
+        "--host", "0.0.0.0",
+        "--port", "8000",
+	"--trust-remote-code",
+#	"--max-model-len=4096",
+#	"--gpu-memory-utilization=0.90",
+#	"--tensor-parallel-size",
+#	"2",
+#	"--pipeline-parallel-size 2",
+#	"--swap-space=2",
+	"--enforce-eager"
+#	"--dtype=half"
+      ]
+    networks:
+      - containers-network
+
+volumes:
+  roi_api_models:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ~/.pki/mounted-data/roi-api/data
+ 
+  roi_api_logs:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ~/.pki/mounted-data/roi-api/logs
+
+  web_api_logs:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ~/.pki/mounted-data/web-api/logs
+
+  web_api_db_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ~/.pki/mounted-data/web-api/db_data
+
+  minio_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ~/.pki/mounted-data/minio-data
+  
+  vllm_models:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ~/.pki/mounted-data/vllm/models
+
+
+networks:
+  containers-network:
+    driver: bridge
