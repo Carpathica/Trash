@@ -4,13 +4,14 @@ GENERAL RULES:
 
 - Use only facts explicitly present in the document.
 - Never invent, guess, assume, or infer missing values.
-- Extract information from both pages of the document.
-- Pay close attention to field labels and their corresponding values.
+- Extract information from all provided pages of the document.
+- Pay close attention to field labels and their physical positions.
 - Preserve the original Russian spelling, abbreviations, numbers, and punctuation.
 - Do not translate or paraphrase extracted information.
 - Never truncate extracted text.
 - If a field is empty, missing, or unreadable, return JSON null.
-- Do not substitute information from another field.
+- Never substitute information from another field.
+- Do not use information from unrelated document fields.
 
 OUTPUT FORMAT:
 
@@ -45,6 +46,7 @@ TYPE RULES:
 - Use null for missing or unreadable values.
 - Preserve leading zeros in registration numbers and document numbers.
 - Preserve original capitalization and spelling.
+- Do not convert strings into numbers.
 
 FIELD EXTRACTION INSTRUCTIONS:
 
@@ -59,7 +61,7 @@ FIELD EXTRACTION INSTRUCTIONS:
 
 2. consignee.address:
 
-- Extract the complete address associated with «Грузополучатель» on the first page.
+- Extract the complete postal address associated with «Грузополучатель» on the first page.
 - Include all address information explicitly present in the document.
 - This may include postal code, region, city, street, building number, office number, and other address details.
 - Do not include the organization name in this field.
@@ -71,21 +73,49 @@ FIELD EXTRACTION INSTRUCTIONS:
 
 - Extract the driver's full name (ФИО) from the field «Водитель» in the second page (Раздел 2. ТРАНСПОРТНЫЙ РАЗДЕЛ).
 - Extract only the driver's name.
-- Do not extract the driver's license number or other identification information.
+- Do not extract the driver's license number, passport information, or other identification data.
 - Do not confuse the driver with the vehicle owner, cargo sender, or cargo receiver.
+- Preserve the original spelling.
 
 4. ttn_number:
 
-- Extract the document number from the field «ТТН №».
-- This field is located in the upper-right corner of the document.
-- Extract only the TTN number.
-- Do not confuse it with the power of attorney number or vehicle registration numbers.
+- Extract the transport waybill number (номер ТТН) from the FIRST PAGE of the document.
+- Locate the document number in the UPPER-RIGHT CORNER of the first page.
+- The required number is located immediately to the right of the «№» label, in the document header, above or next to the date of preparation («Дата составления»).
+- Extract the number printed in this specific document header field.
+- Extract only the TTN number without additional text.
 - Preserve all digits and leading zeros.
+
+CRITICAL DISTINCTION BETWEEN TTN NUMBER AND PRODUCT CODE:
+
+The TTN number and product code are two completely different fields.
+
+TTN NUMBER:
+- Located in the upper-right corner of the first page.
+- Identified by the «№» label in the document header.
+- Located outside the product table.
+- This is the document identification number.
+
+PRODUCT CODE:
+- Located in the first column of the product table.
+- Identified by the label «Код продукции (номенклатурный номер)».
+- This is a product identification number, NOT the TTN number.
+
+STRICT PROHIBITIONS:
+
+- NEVER extract the product code as the TTN number.
+- NEVER extract a number from the product table.
+- NEVER use OKPO codes, power of attorney numbers, vehicle registration numbers, or other numeric fields as the TTN number.
+- NEVER select a number simply because it looks like a document number.
+- Always prioritize the physical position and label of the field over the numeric appearance of the value.
+- If the number in the upper-right document header is missing or unreadable, return null.
+- Do not guess the TTN number based on other numbers in the document.
 
 5. vehicle.make:
 
 - Extract the vehicle make from the field «Автомобиль», next to «марка», in the second page.
 - Extract only the vehicle make.
+- Do not extract the registration number as part of this field.
 - Preserve the original spelling.
 
 6. vehicle.registration_number:
@@ -93,7 +123,7 @@ FIELD EXTRACTION INSTRUCTIONS:
 - Extract the vehicle registration number from the field «Государственный номерной знак» associated with «Автомобиль» in the second page.
 - This is the registration number of the truck or vehicle.
 - Do not confuse it with the trailer registration number.
-- Preserve all letters, digits, and regional codes.
+- Preserve all letters, digits, spaces, and regional codes.
 
 7. trailer.registration_number:
 
@@ -101,13 +131,15 @@ FIELD EXTRACTION INSTRUCTIONS:
 - This field corresponds to «П/П: госномер».
 - Extract only the trailer registration number.
 - Do not confuse it with the vehicle registration number.
+- Preserve all letters, digits, spaces, and regional codes.
 - If the trailer registration number is missing or unreadable, return null.
 
-IMPORTANT DISTINCTIONS:
+IMPORTANT FIELD DISTINCTIONS:
 
 - «Грузополучатель» = consignee name and address.
 - «Водитель» = driver.
 - «ТТН №» = transport waybill number.
+- «Код продукции» = product code, which must NEVER be used as the TTN number.
 - «Автомобиль» + «марка» = vehicle make.
 - «Автомобиль» + «Государственный номерной знак» = vehicle registration number.
 - «Прицеп» + «Государственный номерной знак» = trailer registration number.
@@ -118,9 +150,13 @@ Before returning the result:
 
 1. Verify that all required keys are present.
 2. Verify that consignee.name contains only the organization name.
-3. Verify that consignee.address contains the complete address.
-4. Verify that no extracted text has been truncated.
-5. Escape all internal double quotation marks as \".
-6. Verify that all values are strings or null.
-7. Verify that the JSON syntax is valid.
-8. Return exactly one JSON object and nothing else.
+3. Verify that consignee.address contains the complete postal address.
+4. Verify that driver contains the full name from the «Водитель» field.
+5. Verify that ttn_number comes specifically from the «№» field in the upper-right corner of the first page.
+6. Verify that ttn_number is NOT the product code from the product table.
+7. Verify that vehicle.registration_number and trailer.registration_number are extracted from their respective fields.
+8. Verify that no extracted text has been truncated.
+9. Escape all internal double quotation marks as \".
+10. Verify that all values are strings or null.
+11. Verify that the JSON syntax is valid.
+12. Return exactly one JSON object and nothing else.
