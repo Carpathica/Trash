@@ -34,40 +34,66 @@ FIELD EXTRACTION:
 
 1. consignee.name
 
-Extract the organization name ONLY from «Грузополучатель» on page 1.
+Extract the organization name ONLY from the field «Грузополучатель» on page 1.
 
-The document contains three different organization fields:
+The document contains three separate organization fields:
 
 - «Грузоотправитель» — organization sending the cargo.
 - «Грузополучатель» — organization receiving the cargo.
 - «Плательщик» — organization paying for the cargo.
 
-Rules:
-- Identify the exact label «Грузополучатель» first.
-- Extract the organization name from the corresponding row.
-- In the standard document layout, this is the SECOND organization row.
-- Never use the first or third organization row.
-- Never identify an organization by its name alone.
+These fields have different meanings and must never be confused.
+
+IDENTIFICATION RULES:
+
+- First locate the exact label «Грузополучатель».
+- Extract the organization name associated with this exact label.
+- For image input, read the organization name immediately to the right of «Грузополучатель», on the same horizontal row.
+- For text input, find «Грузополучатель» and extract the organization name following this label.
+- Stop extracting when the next field label «Плательщик» begins.
+- Never use the organization following «Грузоотправитель».
+- Never use the organization following «Плательщик».
+- Do not identify the consignee by the organization name alone.
+- The same organization may appear in multiple fields. Always follow the field label.
 - Include the legal form (ООО, АО, ИП, etc.).
 - Do not include the address.
 
+IMPORTANT EXAMPLE:
+
+Грузоотправитель АО «Кольская ГМК», 184507, Мурманская область, город Мончегорск
+
+Грузополучатель ООО «ТД «ПРОМХИМРЕСУРСЫ», 420107, Татарстан Респ., Казань г, Островского ул, д. 57А, офис 16
+
+Плательщик ООО «ТД «ПРОМХИМРЕСУРСЫ», 420107, Татарстан Респ., Казань г, Островского ул, д. 57А, офис 16
+
+Correct consignee.name:
+ООО «ТД «ПРОМХИМРЕСУРСЫ»
+
 2. consignee.address
 
-Extract the complete address belonging to the SAME «Грузополучатель» row.
+Extract the complete address associated with the SAME «Грузополучатель» field on page 1.
 
+- For image input, read the address on the same horizontal row as «Грузополучатель».
+- For text input, extract the address following the consignee organization name and before the next field label «Плательщик».
 - Do not use the address from «Грузоотправитель».
 - Do not use the address from «Плательщик».
-- Include postal code, region, city, street, building and office numbers when present.
+- Do not combine information from different organization rows.
+- Include postal code, region, city, street, building number and office number when present.
 - Do not include the organization name.
-- Do not combine information from different rows.
 
-If the recipient row cannot be identified reliably, return null for both fields.
+Correct consignee.address for the example above:
+420107, Татарстан Респ., Казань г, Островского ул, д. 57А, офис 16
+
+If the exact recipient field cannot be identified reliably, return null for both consignee.name and consignee.address.
 
 3. driver
 
-Extract the driver's full name (ФИО) from «Водитель» in the transport section on page 2.
+Extract the driver's full name (ФИО) from the field «Водитель» in the transport section on page 2.
 
-Extract only the driver's name.
+- Extract only the driver's name.
+- Do not extract the driver's license number.
+- Do not extract passport information.
+- Do not extract names of other persons.
 
 4. ttn_number
 
@@ -85,7 +111,7 @@ For scanned documents:
 IMPORTANT:
 - The TTN number is a document identification number.
 - Never extract numbers from the product table.
-- Never extract the product code from «Код продукции (номенклатурный номер)».
+- Never extract «Код продукции (номенклатурный номер)».
 - Never extract table column numbers (1, 2, 3, 4, etc.).
 - Never extract product article numbers.
 - Never extract OKPO codes.
@@ -99,7 +125,7 @@ If the header number cannot be reliably identified, return null.
 
 5. vehicle.make
 
-Extract the vehicle make from «Автомобиль», next to «марка», in the transport section on page 2.
+Extract the vehicle make from the «Автомобиль» field, next to «марка», in the transport section on page 2.
 
 IMPORTANT:
 - Preserve the exact alphabet and spelling used in the document.
@@ -118,14 +144,24 @@ Examples:
 
 Extract the registration number from «Государственный номерной знак» associated with «Автомобиль» on page 2.
 
+- Extract only the vehicle registration number.
+- Preserve all letters, digits and spaces.
+- Do not confuse it with the trailer registration number.
+
 7. trailer.registration_number
 
 Extract the registration number from «Государственный номерной знак» associated with «Прицеп» on page 2.
+
+- Extract only the trailer registration number.
+- Preserve all letters, digits and spaces.
+- Do not confuse it with the vehicle registration number.
 
 GENERAL EXTRACTION RULES:
 
 - Extract values only from their corresponding document fields.
 - Identify the field label before extracting its value.
+- For organization fields, always identify the organization role first.
+- Never identify an organization by its name alone.
 - Never substitute a value from another field.
 - Preserve original Russian spelling, letters, digits and punctuation.
 - Preserve the original alphabet (Cyrillic or Latin).
