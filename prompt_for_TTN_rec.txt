@@ -30,41 +30,55 @@ JSON SCHEMA:
   }
 }
 
-FIELD DEFINITIONS:
+FIELD EXTRACTION:
 
 1. consignee.name
 
 Extract the organization name ONLY from the field «Грузополучатель» on page 1.
 
-IMPORTANT:
-- «Грузополучатель» means the organization receiving the cargo.
-- Locate the exact label «Грузополучатель».
-- Extract the organization name written on the SAME ROW, immediately to the right of this label.
-- Do NOT extract information from «Грузоотправитель».
-- Do NOT extract information from «Плательщик».
-- These are three different document fields and must never be confused.
-- Do not use the organization name from the row above or below.
-- Include the legal form (ООО, АО, ИП, etc.).
-- Do not include the address.
+The document contains three different organization fields:
+
+- «Грузоотправитель» — organization sending the cargo.
+- «Грузополучатель» — organization receiving the cargo.
+- «Плательщик» — organization paying for the cargo.
+
+These fields must never be confused.
+
+IDENTIFICATION RULES:
+
+- First identify the exact label «Грузополучатель».
+- Extract the organization name belonging to this label.
+- In the standard document layout, «Грузополучатель» is the SECOND organization row, between «Грузоотправитель» and «Плательщик».
+- Extract information from this second row only.
+- Never use the first row as the consignee.
+- Never use the third row as the consignee.
+- The organization names may be identical or different.
+- Never identify an organization by its name alone.
+- The exact field label «Грузополучатель» determines the correct source.
+
+Extract the complete organization name, including its legal form (ООО, АО, ИП, etc.).
+
+Do not include the address in this field.
 
 2. consignee.address
 
-Extract the complete address written on the SAME ROW as «Грузополучатель» on page 1.
+Extract the complete address belonging to the SAME «Грузополучатель» row on page 1.
 
-IMPORTANT:
-- The address must belong to the organization identified in «Грузополучатель».
-- Do NOT extract the address from «Грузоотправитель».
-- Do NOT extract the address from «Плательщик».
-- Read the organization name and address from the same recipient row.
-- Do not combine information from different rows.
+- The address must belong to the organization identified in consignee.name.
+- Extract the address from the second organization row.
+- Do not use the address from «Грузоотправитель».
+- Do not use the address from «Плательщик».
 - Include postal code, region, city, street, building number and office number when present.
 - Do not include the organization name.
+- Do not combine information from different rows.
+
+If the recipient row cannot be identified reliably, return null for both consignee.name and consignee.address.
 
 3. driver
 
-Extract the driver's full name from the field «Водитель» in the transport section on page 2.
+Extract the driver's full name (ФИО) from the field «Водитель» in the transport section on page 2.
 
-Extract only the driver's name (ФИО).
+Extract only the driver's name.
 Do not extract the names of other persons.
 
 4. ttn_number
@@ -103,7 +117,8 @@ Extract the registration number from «Государственный номер
 GENERAL EXTRACTION RULES:
 
 - Extract values only from their corresponding document fields.
-- Use field labels and context to distinguish similar names and numbers.
+- For organization fields, identify the role label first, then extract its corresponding value.
+- Never identify an organization by its name alone.
 - Never substitute a value from another field.
 - Preserve original Russian spelling, letters, digits, and punctuation.
 - Preserve complete organization names and addresses.
