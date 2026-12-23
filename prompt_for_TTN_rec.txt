@@ -48,10 +48,23 @@ IDENTIFICATION RULES:
 
 - First identify the exact label «Грузополучатель».
 - Extract the organization name belonging to this label.
-- In the standard document layout, «Грузополучатель» is the SECOND organization row, between «Грузоотправитель» and «Плательщик».
-- Extract information from this second row only.
-- Never use the first row as the consignee.
-- Never use the third row as the consignee.
+
+For digital text:
+- Find the label «Грузополучатель».
+- Extract the organization name immediately following this label.
+- Continue only within the text belonging to this field.
+- Stop before the next organization field label «Плательщик».
+- Never take the organization following «Грузоотправитель».
+
+For scanned images:
+- Locate the exact label «Грузополучатель».
+- Read the organization name on the same horizontal row.
+- In the standard document layout, this is the SECOND organization row, between «Грузоотправитель» and «Плательщик».
+- Extract information from this row only.
+
+For both input types:
+- Never use the first organization row as the consignee.
+- Never use the third organization row as the consignee.
 - The organization names may be identical or different.
 - Never identify an organization by its name alone.
 - The exact field label «Грузополучатель» determines the correct source.
@@ -62,10 +75,19 @@ Do not include the address in this field.
 
 2. consignee.address
 
-Extract the complete address belonging to the SAME «Грузополучатель» row on page 1.
+Extract the complete address belonging to the SAME «Грузополучатель» field on page 1.
 
+For digital text:
+- Extract the address following the consignee organization name.
+- Stop before the next field label «Плательщик».
+- Use only the address belonging to «Грузополучатель».
+
+For scanned images:
+- Extract the address from the same horizontal row as «Грузополучатель».
+- In the standard document layout, use the SECOND organization row.
+
+Additional rules:
 - The address must belong to the organization identified in consignee.name.
-- Extract the address from the second organization row.
 - Do not use the address from «Грузоотправитель».
 - Do not use the address from «Плательщик».
 - Include postal code, region, city, street, building number and office number when present.
@@ -87,26 +109,30 @@ Extract the transport waybill identification number from the document header on 
 
 For digital text:
 
-- Locate the upper document header block labeled «Коды».
-- Extract the numeric value displayed directly below or next to «Коды».
-- The TTN number is located in the upper-right header area, above the organization fields «Грузоотправитель», «Грузополучатель» and «Плательщик».
-- In the document structure, the number appears before the word «серия».
+- Locate the header block labeled «Коды».
+- Extract the number associated with the document header field «№».
+- This number is located in the upper-right header section, after the label «Коды» and BEFORE the organization field «Грузоотправитель».
+- The required number belongs to the document header, not to the product table.
+- Use the number associated with this header block.
 
 For scanned documents:
 
-- Locate the document number in the upper-right header area, in the field marked «№».
-- Read the number belonging to this header field.
+- Locate the document number in the upper-right header area.
+- Read the number from the field marked «№», next to the document date.
+- Do not read the barcode or product table.
 
-IMPORTANT:
+IMPORTANT DISTINCTION:
 
-The TTN number and product code are two different numbers located in different parts of the document.
+There are two different numbers:
 
-- TTN number: located in the document header, in the upper-right block «Коды».
+- TTN number: located in the upper-right document header, in the «№» field, associated with the «Коды» block.
 - Product code: located in the first column of the product table under «Код продукции (номенклатурный номер)».
 
-Always extract the number from the document header.
+The TTN number appears ABOVE the organization fields and BEFORE the section «1. ТОВАРНЫЙ РАЗДЕЛ».
 
-Never extract the product code from the product table as the TTN number.
+The product code appears INSIDE the product table, AFTER the heading «1. ТОВАРНЫЙ РАЗДЕЛ».
+
+Never use any number from the product table as the TTN number.
 
 Do NOT extract:
 - «Код продукции» from the product table.
@@ -116,9 +142,23 @@ Do NOT extract:
 - Power of attorney numbers.
 - Product article numbers.
 
-Do not select a number based on its position in the extracted text alone. Identify the header field «Коды» and extract the number associated with it.
+Example:
 
-If the header number cannot be reliably identified, return null.
+Header:
+«Коды»
+«№ 825202785»
+
+Product table:
+«Код продукции»
+«898956»
+
+Correct result:
+ttn_number = "825202785"
+
+Incorrect result:
+ttn_number = "898956"
+
+If the header number cannot be reliably identified, return null. Never substitute a product code.
 
 5. vehicle.make
 
@@ -130,12 +170,10 @@ Preserve the exact spelling and alphabet used in the document.
 
 - If the vehicle make is written in Cyrillic, return it in Cyrillic.
 - If the vehicle make is written in Latin, return it in Latin.
-- Do not translate or transliterate brand names.
-- Do not convert Cyrillic brand names into Latin brand names.
+- Do not translate, transliterate or convert brand names between Cyrillic and Latin.
 - Do not replace the written name with its official international spelling.
 
 Examples:
-
 - Document: «ДАФ» → Output: «ДАФ»
 - Document: «Мерседес» → Output: «Мерседес»
 - Document: «Вольво» → Output: «Вольво»
