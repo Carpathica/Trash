@@ -34,7 +34,7 @@ FIELD EXTRACTION:
 
 1. consignee.name
 
-Extract the organization name ONLY from the field «Грузополучатель» on page 1.
+Extract the organization name ONLY from «Грузополучатель» on page 1.
 
 The document contains three different organization fields:
 
@@ -42,69 +42,77 @@ The document contains three different organization fields:
 - «Грузополучатель» — organization receiving the cargo.
 - «Плательщик» — organization paying for the cargo.
 
-These fields must never be confused.
-
-IDENTIFICATION RULES:
-
-- First identify the exact label «Грузополучатель».
-- Extract the organization name belonging to this label.
-- In the standard document layout, «Грузополучатель» is the SECOND organization row, between «Грузоотправитель» and «Плательщик».
-- Extract information from this second row only.
-- Never use the first row as the consignee.
-- Never use the third row as the consignee.
-- The organization names may be identical or different.
+Rules:
+- Identify the exact label «Грузополучатель» first.
+- Extract the organization name from the corresponding row.
+- In the standard document layout, this is the SECOND organization row.
+- Never use the first or third organization row.
 - Never identify an organization by its name alone.
-- The exact field label «Грузополучатель» determines the correct source.
-
-Extract the complete organization name, including its legal form (ООО, АО, ИП, etc.).
-
-Do not include the address in this field.
+- Include the legal form (ООО, АО, ИП, etc.).
+- Do not include the address.
 
 2. consignee.address
 
-Extract the complete address belonging to the SAME «Грузополучатель» row on page 1.
+Extract the complete address belonging to the SAME «Грузополучатель» row.
 
-- The address must belong to the organization identified in consignee.name.
-- Extract the address from the second organization row.
 - Do not use the address from «Грузоотправитель».
 - Do not use the address from «Плательщик».
-- Include postal code, region, city, street, building number and office number when present.
+- Include postal code, region, city, street, building and office numbers when present.
 - Do not include the organization name.
 - Do not combine information from different rows.
 
-If the recipient row cannot be identified reliably, return null for both consignee.name and consignee.address.
+If the recipient row cannot be identified reliably, return null for both fields.
 
 3. driver
 
-Extract the driver's full name (ФИО) from the field «Водитель» in the transport section on page 2.
+Extract the driver's full name (ФИО) from «Водитель» in the transport section on page 2.
 
 Extract only the driver's name.
-Do not extract the names of other persons.
 
 4. ttn_number
 
 Extract the transport waybill identification number from the document header on page 1.
 
 For digital text:
-- Find the document number in the header section associated with «Коды».
-- In the document structure, this number appears before the word «серия».
+- Locate the header block labeled «Коды».
+- Extract the document number displayed directly below or next to «Коды», before the word «серия».
+- Use the number explicitly associated with this header field.
 
 For scanned documents:
-- Find the document number in the upper-right header area, in the field marked «№».
+- Locate the document number in the upper-right corner of page 1.
+- Read the number from the document header field marked «№».
 
 IMPORTANT:
-- Extract the actual document number.
-- Do NOT extract «Код продукции» from the product table.
-- Do NOT extract barcode numbers.
-- Do NOT extract OKPO codes.
-- Do NOT extract power of attorney numbers.
-- Do NOT extract product article numbers.
+- The TTN number is a document identification number.
+- Never extract numbers from the product table.
+- Never extract the product code from «Код продукции (номенклатурный номер)».
+- Never extract table column numbers (1, 2, 3, 4, etc.).
+- Never extract product article numbers.
+- Never extract OKPO codes.
+- Never extract the barcode as the TTN number.
+- Never extract power of attorney numbers.
+- Never select a number simply because it is the first or most prominent number in the document.
 
-The product code belongs to the товарная таблица and is not the TTN number.
+The document number must be identified by its association with the header field «Коды» or «№», not by its numerical appearance.
+
+If the header number cannot be reliably identified, return null.
 
 5. vehicle.make
 
-Extract the vehicle make from the «Автомобиль» field, next to «марка», in the transport section on page 2.
+Extract the vehicle make from «Автомобиль», next to «марка», in the transport section on page 2.
+
+IMPORTANT:
+- Preserve the exact alphabet and spelling used in the document.
+- If the document contains a Cyrillic brand name, return it in Cyrillic.
+- If the document contains a Latin brand name, return it in Latin.
+- Do not translate, transliterate or convert brand names between Cyrillic and Latin.
+- Do not replace the written name with an official international brand spelling.
+
+Examples:
+- Document: «ДАФ» → Output: «ДАФ»
+- Document: «Мерседес» → Output: «Мерседес»
+- Document: «DAF» → Output: «DAF»
+- Document: «Mercedes» → Output: «Mercedes»
 
 6. vehicle.registration_number
 
@@ -117,13 +125,13 @@ Extract the registration number from «Государственный номер
 GENERAL EXTRACTION RULES:
 
 - Extract values only from their corresponding document fields.
-- For organization fields, identify the role label first, then extract its corresponding value.
-- Never identify an organization by its name alone.
+- Identify the field label before extracting its value.
 - Never substitute a value from another field.
-- Preserve original Russian spelling, letters, digits, and punctuation.
-- Preserve complete organization names and addresses.
-- Do not truncate extracted information.
-- Preserve leading zeros in numbers.
+- Preserve original Russian spelling, letters, digits and punctuation.
+- Preserve the original alphabet (Cyrillic or Latin).
+- Do not translate or transliterate extracted values.
+- Do not truncate organization names or addresses.
+- Preserve leading zeros in registration numbers.
 - Escape internal double quotation marks as \".
 - All values must be JSON strings or null.
 - All JSON keys must always be present.
