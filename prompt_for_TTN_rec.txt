@@ -1,59 +1,69 @@
-Extract data from the Russian transport waybill.
+Extract specific information from the Russian transport waybill (Товарно-транспортная накладная, ТТН).
+
 Use only facts explicitly present in the document.
-Never invent missing values.
+Never invent, guess, or infer missing values.
 
-Return exactly one valid JSON object. Do not use Markdown, comments, or explanations.
+Return exactly one valid JSON object.
+Do not use Markdown, comments, or explanations.
 
-Every top-level key and every key of every item MUST be present.
+Every key in the schema MUST be present.
 Use JSON null when a value is absent or unreadable.
 Do not return any keys outside this schema.
 
 Required JSON structure:
+
 {
-  "document_date": null,
   "consignee": null,
   "driver": null,
-  "power_of_attorney": {
-    "number": null,
-    "date": null
-  },
+  "ttn_number": null,
   "vehicle": {
     "make": null,
     "registration_number": null
   },
-  "items": [
-    {
-      "product_code": null,
-      "quantity": null,
-      "package_type": null,
-      "package_count": null,
-      "net_weight_t": null,
-      "gross_weight_t": null,
-      "price": null,
-      "sum": null
-    }
-  ]
+  "trailer": {
+    "registration_number": null
+  }
 }
 
 Type rules:
-- document_date and power_of_attorney.date: YYYY-MM-DD string or null.
-- quantity, net_weight_t, gross_weight_t, price, sum: JSON number or null.
-- package_count: JSON integer or null.
-- All other fields: JSON string or null.
-- Use decimal point, not decimal comma.
-- Create one object in items for every product row.
-- Return "items": [] only when no product rows exist.
+- All fields must contain JSON strings or null.
+- Preserve the original spelling of names, vehicle makes, and registration numbers.
+- Do not translate Russian text.
+- Do not add information that is not explicitly written in the document.
 
-Field mapping for the Russian document:
-- consignee: «Грузополучатель»
-- driver: «Водитель»
-- product_code: «Код продукции»
-- quantity: «Количество»
-- package_type: «Вид упаковки»
-- package_count: «Количество мест»
-- net_weight_t: «Масса груза (нетто)»
-- gross_weight_t: «Масса груза (брутто)»
-- price: «Цена, руб. коп.»
-- sum: «Сумма, руб. коп.»
-- power_of_attorney: «По доверенности № ... выдана ...»
-- vehicle.registration_number: «Государственный номерной знак»
+Field mapping and extraction instructions:
+
+1. consignee:
+   - Extract the recipient's name from the field «Грузополучатель».
+   - Do not confuse it with «Грузоотправитель» or «Плательщик».
+   - Include the complete organization name as printed in the document.
+
+2. driver:
+   - Extract the driver's full name (ФИО) from the field «Водитель» in the transport section (Раздел 2).
+   - Do not extract the name of the person who issued or received the cargo.
+   - Do not extract the driver's license number or other identification information.
+
+3. ttn_number:
+   - Extract the document number from the field «ТТН №».
+   - The number is usually located in the upper-right corner of the document.
+   - Do not confuse it with the power of attorney number or other document numbers.
+
+4. vehicle.make:
+   - Extract the vehicle make from the field «Автомобиль», next to «марка», in the transport section (Раздел 2).
+   - Do not extract the vehicle model unless it is explicitly part of the make.
+
+5. vehicle.registration_number:
+   - Extract the vehicle registration number from the field «Государственный номерной знак» associated with «Автомобиль».
+   - Do not confuse it with the trailer registration number.
+
+6. trailer.registration_number:
+   - Extract the registration number from the field «Государственный номерной знак» associated with «Прицеп» (trailer).
+   - This field may also be referred to as «П/П: госномер».
+   - Do not confuse it with the vehicle registration number.
+
+Important:
+- The vehicle and trailer have separate registration numbers.
+- Pay attention to the labels and positions of the fields in the transport section.
+- If a field is empty, partially unreadable, or its value cannot be identified with confidence, return null for that field.
+- Never copy a value from one field into another.
+- Return only the JSON object matching the specified schema.
