@@ -48,23 +48,10 @@ IDENTIFICATION RULES:
 
 - First identify the exact label «Грузополучатель».
 - Extract the organization name belonging to this label.
-
-For digital text:
-- Find the label «Грузополучатель».
-- Extract the organization name immediately following this label.
-- Continue only within the text belonging to this field.
-- Stop before the next organization field label «Плательщик».
-- Never take the organization following «Грузоотправитель».
-
-For scanned images:
-- Locate the exact label «Грузополучатель».
-- Read the organization name on the same horizontal row.
-- In the standard document layout, this is the SECOND organization row, between «Грузоотправитель» and «Плательщик».
-- Extract information from this row only.
-
-For both input types:
-- Never use the first organization row as the consignee.
-- Never use the third organization row as the consignee.
+- In the standard document layout, «Грузополучатель» is the SECOND organization row, between «Грузоотправитель» and «Плательщик».
+- Extract information from this second row only.
+- Never use the first row as the consignee.
+- Never use the third row as the consignee.
 - The organization names may be identical or different.
 - Never identify an organization by its name alone.
 - The exact field label «Грузополучатель» determines the correct source.
@@ -75,19 +62,10 @@ Do not include the address in this field.
 
 2. consignee.address
 
-Extract the complete address belonging to the SAME «Грузополучатель» field on page 1.
+Extract the complete address belonging to the SAME «Грузополучатель» row on page 1.
 
-For digital text:
-- Extract the address following the consignee organization name.
-- Stop before the next field label «Плательщик».
-- Use only the address belonging to «Грузополучатель».
-
-For scanned images:
-- Extract the address from the same horizontal row as «Грузополучатель».
-- In the standard document layout, use the SECOND organization row.
-
-Additional rules:
 - The address must belong to the organization identified in consignee.name.
+- Extract the address from the second organization row.
 - Do not use the address from «Грузоотправитель».
 - Do not use the address from «Плательщик».
 - Include postal code, region, city, street, building number and office number when present.
