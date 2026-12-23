@@ -23,7 +23,10 @@ Do not return any keys outside this schema.
 Required JSON structure:
 
 {
-  "consignee": null,
+  "consignee": {
+    "name": null,
+    "address": null
+  },
   "driver": null,
   "ttn_number": null,
   "vehicle": {
@@ -38,59 +41,61 @@ Required JSON structure:
 TYPE RULES:
 
 - All field values must be JSON strings or null.
-- Do not use numbers or other data types.
+- All objects and keys must follow the specified schema.
 - Use null for missing or unreadable values.
 - Preserve leading zeros in registration numbers and document numbers.
-- Preserve the original capitalization and spelling.
+- Preserve original capitalization and spelling.
 
 FIELD EXTRACTION INSTRUCTIONS:
 
-1. consignee:
+1. consignee.name:
 
-- Extract the COMPLETE text from the field «Грузополучатель» on the first page.
-- Include the full organization name AND the entire postal address.
-- Extract all available information, including organization type, organization name, postal code, region, city, street, building number, office number, and other address details.
-- Do not extract information from «Грузоотправитель» or «Плательщик».
-- Do not stop after extracting the organization name.
+- Extract the complete organization name from the field «Грузополучатель» on the first page.
+- Include the legal organizational form (ООО, АО, ИП, etc.).
+- Do not include the postal address in this field.
+- Preserve the original spelling, capitalization, and quotation marks.
+- Do not confuse the consignee with «Грузоотправитель» or «Плательщик».
+- Do not truncate the organization name.
+
+2. consignee.address:
+
+- Extract the complete address associated with «Грузополучатель» on the first page.
+- Include all address information explicitly present in the document.
+- This may include postal code, region, city, street, building number, office number, and other address details.
+- Do not include the organization name in this field.
+- Preserve the original spelling, abbreviations, numbers, and punctuation.
 - Do not omit any part of the address.
-- Preserve all words, numbers, abbreviations, and punctuation.
-- Preserve quotation marks appearing in the original document.
-- If the field contains multiple lines, combine them into one string.
-- Escape every internal double quotation mark using \" to ensure valid JSON.
-- Never truncate this field because of quotation marks or spaces.
+- If the address is missing or unreadable, return null.
 
-2. driver:
+3. driver:
 
 - Extract the driver's full name (ФИО) from the field «Водитель» in the second page (Раздел 2. ТРАНСПОРТНЫЙ РАЗДЕЛ).
 - Extract only the driver's name.
-- Do not extract the driver's license number, passport information, or other identification data.
+- Do not extract the driver's license number or other identification information.
 - Do not confuse the driver with the vehicle owner, cargo sender, or cargo receiver.
-- Preserve the original spelling.
 
-3. ttn_number:
+4. ttn_number:
 
 - Extract the document number from the field «ТТН №».
 - This field is located in the upper-right corner of the document.
 - Extract only the TTN number.
-- Do not confuse it with the power of attorney number, registration numbers, or other document numbers.
+- Do not confuse it with the power of attorney number or vehicle registration numbers.
 - Preserve all digits and leading zeros.
 
-4. vehicle.make:
+5. vehicle.make:
 
 - Extract the vehicle make from the field «Автомобиль», next to «марка», in the second page.
 - Extract only the vehicle make.
-- Do not extract the registration number as part of this field.
 - Preserve the original spelling.
 
-5. vehicle.registration_number:
+6. vehicle.registration_number:
 
 - Extract the vehicle registration number from the field «Государственный номерной знак» associated with «Автомобиль» in the second page.
 - This is the registration number of the truck or vehicle.
 - Do not confuse it with the trailer registration number.
 - Preserve all letters, digits, and regional codes.
-- Do not omit spaces if they are part of the printed registration number.
 
-6. trailer.registration_number:
+7. trailer.registration_number:
 
 - Extract the registration number from the field «Государственный номерной знак» associated with «Прицеп» in the second page.
 - This field corresponds to «П/П: госномер».
@@ -100,7 +105,7 @@ FIELD EXTRACTION INSTRUCTIONS:
 
 IMPORTANT DISTINCTIONS:
 
-- «Грузополучатель» = consignee.
+- «Грузополучатель» = consignee name and address.
 - «Водитель» = driver.
 - «ТТН №» = transport waybill number.
 - «Автомобиль» + «марка» = vehicle make.
@@ -111,10 +116,11 @@ JSON VALIDATION:
 
 Before returning the result:
 
-1. Verify that all required fields are present.
-2. Verify that the consignee field contains the COMPLETE organization name and address.
-3. Verify that no extracted text has been truncated.
-4. Escape all internal double quotation marks as \".
-5. Verify that all values are strings or null.
-6. Verify that the JSON syntax is valid.
-7. Return exactly one JSON object and nothing else.
+1. Verify that all required keys are present.
+2. Verify that consignee.name contains only the organization name.
+3. Verify that consignee.address contains the complete address.
+4. Verify that no extracted text has been truncated.
+5. Escape all internal double quotation marks as \".
+6. Verify that all values are strings or null.
+7. Verify that the JSON syntax is valid.
+8. Return exactly one JSON object and nothing else.
