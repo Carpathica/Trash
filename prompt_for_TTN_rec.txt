@@ -1,10 +1,16 @@
-Extract the following fields from the Russian transport waybill (ТТН).
+Extract specific information from the Russian transport waybill (Товарно-транспортная накладная, ТТН).
 
-Return exactly one valid JSON object. No Markdown, explanations, or additional text.
+The input may be:
+- An image or scanned document.
+- Extracted plain text (TXT) from a digital document.
 
-Use only information explicitly present in the document. Never guess missing values. If a value is missing or unreadable, return null.
+Use the information available in the input. If an image is provided, read the document visually. If extracted text is provided, use text labels and their surrounding content to identify the values.
 
-JSON structure:
+Return exactly one valid JSON object. Do not include Markdown, comments, or explanations.
+
+Use only explicitly available information. Never guess or invent missing values. Return null if a value cannot be identified.
+
+JSON STRUCTURE:
 
 {
   "consignee": {
@@ -22,40 +28,73 @@ JSON structure:
   }
 }
 
-EXTRACTION:
+EXTRACTION RULES:
 
-1. consignee.name:
-Organization name from «Грузополучатель» on page 1. Include ООО, АО, ИП, etc. Do not include the address.
+1. consignee.name
 
-2. consignee.address:
-Full address from «Грузополучатель» on page 1. Include postal code, region, city, street, building and office numbers. Do not include the organization name.
+Extract the organization name from «Грузополучатель» on page 1.
 
-3. driver:
-Full name (ФИО) from «Водитель» on page 2, in the transport section.
+Include the legal form (ООО, АО, ИП, etc.).
+Do not include the address.
 
-4. ttn_number:
-Document number from the field «ТТН №» in the UPPER-RIGHT CORNER of page 1.
+2. consignee.address
 
-IMPORTANT: The TTN number is NOT the product code.
-Do not extract «Код продукции» from the product table.
-Do not extract OKPO codes or other numbers.
-Read the number specifically from the «ТТН №» field.
+Extract the complete address from «Грузополучатель» on page 1.
 
-5. vehicle.make:
-Vehicle make from «Автомобиль», next to «марка», on page 2.
+Include postal code, region, city, street, building number and office number when present.
 
-6. vehicle.registration_number:
-Vehicle registration number from «Государственный номерной знак» in the «Автомобиль» row on page 2.
+Do not include the organization name.
 
-7. trailer.registration_number:
-Trailer registration number from «Государственный номерной знак» in the «Прицеп» row on page 2.
+3. driver
+
+Extract the driver's full name (ФИО) from «Водитель» in the transport section (page 2).
+
+Do not extract other people's names.
+
+4. ttn_number
+
+Extract the transport waybill number (ТТН №) from the document header on page 1.
+
+For TEXT input:
+- Find the number in the upper document header, in the block labeled «Коды».
+- The required number appears in the header before the word «серия».
+- Extract the document number associated with this header block.
+- Do not extract the long barcode number.
+- Do not extract product codes from the товарная таблица.
+- Do not extract OKPO codes.
+
+For IMAGE input:
+- Locate the document number in the upper-right corner of page 1.
+- Read the number from the document header field marked «№» or the corresponding number field in the «Коды» block.
+- Do not read the barcode or numbers from the product table.
+
+IMPORTANT:
+The TTN number is NOT the product code.
+
+The product code is located in the first column of the товарная таблица and is labeled «Код продукции (номенклатурный номер)».
+
+Never use this product code as the TTN number.
+
+5. vehicle.make
+
+Extract the vehicle make from «Автомобиль», next to «марка», in the transport section on page 2.
+
+6. vehicle.registration_number
+
+Extract the vehicle registration number from «Государственный номерной знак» associated with «Автомобиль» on page 2.
+
+7. trailer.registration_number
+
+Extract the trailer registration number from «Государственный номерной знак» associated with «Прицеп» on page 2.
 
 OUTPUT RULES:
 
-- All values must be strings or null.
+- All values must be JSON strings or null.
 - Preserve original Russian spelling.
-- Preserve all digits and letters in registration numbers.
+- Preserve all letters, digits and spaces in registration numbers.
+- Preserve leading zeros.
 - Do not truncate organization names or addresses.
-- Escape internal double quotes as \".
-- Do not add or remove JSON keys.
-- Return only the JSON object.
+- Escape internal double quotation marks as \".
+- Every key must always be present.
+- Do not add extra keys.
+- Return only one valid JSON object.
